@@ -1,304 +1,409 @@
-# Complete ODE Solvers Inventory - All Three Sources
+# Complete ODE Solvers Inventory - All Four Sources
 
 ## Executive Summary
 
-**Three independent sources of ODE solvers:**
-1. **osp.jar** - 7 solvers
-2. **ejs_lib.jar** - 13 solvers
-3. **core-solvers** - 6 solvers
+**FOUR independent sources of ODE solvers:**
+1. **osp.jar** - 7 solvers (compiled JAR)
+2. **ejs_lib.jar** - 13 solvers (compiled JAR)
+3. **core-solvers** - 6 solvers (source module)
+4. **ejs-solvers** - 13 solvers (source module) **INCLUDING QSS METHODS!**
 
-**Total: ~20+ unique solver implementations**
-**Tested in this project: 7 solvers (35% coverage)**
+**Total: ~35+ solver implementations**
+**Tested in this project: 7 solvers (20% coverage)**
+
+**Key Question for Investigation:** Are the solvers in core-solvers and ejs-solvers identical to those in the JAR files, or are they different implementations?
 
 ---
 
-## Source 1: osp.jar (Open Source Physics Core Library)
+## Quick Reference Tables
+
+### Table 1: Solver Count by Source
+
+| Source | Type | Location | Total Solvers | Tested | Coverage |
+|--------|------|----------|---------------|--------|----------|
+| **osp.jar** | JAR | `/storage/develop/opensourcephysics/00-core/` | 7 | 0 | 0% |
+| **ejs_lib.jar** | JAR | `/storage/develop/opensourcephysics/01-ejs/EJS/bin/` | 13 | 6 | 46% |
+| **core-solvers** | Source | `/storage/develop/opensourcephysics/05-ode/core-solvers/` | 6 | 1 | 17% |
+| **ejs-solvers** | Source | `/storage/develop/opensourcephysics/05-ode/ejs-solvers/` | 13 | 0 | 0% |
+| **TOTAL** | - | - | **~39** | **7** | **18%** |
+
+### Table 2: Solver Types Across All Sources
+
+| Solver Type | osp.jar | ejs_lib.jar | core-solvers | ejs-solvers | Total |
+|-------------|---------|-------------|--------------|-------------|-------|
+| **Explicit Fixed-Step** | 1 | 3 | 0 | 3 | 4 unique |
+| **Adaptive RK** | 3 | 7 | 2 | 7 | 8 unique |
+| **Implicit** | 0 | 3 | 3 | 1 | 3 unique |
+| **Multistep** | 1 | 0 | 0 | 0 | 1 unique |
+| **Symplectic** | 2 | 0 | 0 | 0 | 2 unique |
+| **QSS** | 0 | 0 | 0 | 3 | 3 unique |
+| **Other** | 0 | 0 | 1 | 0 | 1 unique |
+
+### Table 3: Specific Solvers by Source
+
+| Solver Name | osp.jar | ejs_lib.jar | core-solvers | ejs-solvers | Tested? |
+|-------------|---------|-------------|--------------|-------------|---------|
+| **Euler** | ❌ | ✅ | ❌ | ✅ | ✅ EJS-lib |
+| **EulerRichardson** | ✅ | ✅ | ❌ | ✅ | ✅ EJS-lib |
+| **RK4** | ❌ | ✅ | ❌ | ✅ | ✅ EJS-lib |
+| **BogackiShampine23** | ❌ | ✅ | ❌ | ✅ | ❌ |
+| **Butcher5** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **CashKarp45** | ✅ | ✅ | ❌ | ✅ | ❌ |
+| **Dopri5** | ✅ (as DP45) | ✅ | ✅ | ✅ | ✅ EJS-lib |
+| **Dopri853** | ❌ | ✅ | ✅ | ✅ | ✅ EJS-lib |
+| **Fehlberg78** | ❌ | ✅ | ❌ | ✅ | ❌ |
+| **Fehlberg8** | ❌ | ✅ | ❌ | ✅ | ❌ |
+| **Radau5** | ❌ | ✅ | ✅ | ✅ | ✅ Both |
+| **Radau5Light** | ❌ | ✅ | ✅ | ❌ | ❌ |
+| **Radau5Adaptive** | ❌ | ✅ | ✅ | ❌ | ❌ |
+| **Adams5** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **LeapFrog** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Verlet** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **ExplicitRKSolver** | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **Qss** | ❌ | ❌ | ❌ | ✅ | ❌ |
+| **Qss2** | ❌ | ❌ | ❌ | ✅ | ❌ |
+| **Qss3** | ❌ | ❌ | ❌ | ✅ | ❌ |
+
+---
+
+## Detailed Source Analysis
+
+## Source 1: osp.jar (Compiled JAR)
 
 **Location:** `/storage/develop/opensourcephysics/00-core/osp.jar`
+**Type:** Compiled binary (JAR file)
 **Package:** `org.opensourcephysics.numerics`
 
-### Solvers (7 total)
+### Inventory (7 solvers)
 
-#### Explicit Runge-Kutta
-1. **Butcher5** - 5th order Runge-Kutta
-2. **CashKarp45** - Cash-Karp 4/5 embedded method
-3. **DormandPrince45** - Dormand-Prince 4/5 (similar to Dopri5)
-4. **EulerRichardson** - 2nd order method
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 1 | **Adams5** | 5th | Multistep | ❌ |
+| 2 | **Butcher5** | 5th | Explicit RK | ❌ |
+| 3 | **CashKarp45** | 4/5 | Adaptive RK | ❌ |
+| 4 | **DormandPrince45** | 4/5 | Adaptive RK | ❌ |
+| 5 | **EulerRichardson** | 2nd | Explicit | ❌ |
+| 6 | **LeapFrog** | 2nd | Symplectic | ❌ |
+| 7 | **Verlet** | 2nd | Symplectic | ❌ |
 
-#### Multistep Methods
-5. **Adams5** - 5th order Adams-Bashforth-Moulton
-
-#### Symplectic Integrators
-6. **LeapFrog** - 2nd order symplectic (for Hamiltonian systems)
-7. **Verlet** - 2nd order symplectic (for molecular dynamics)
+### Characteristics
+- **Focus:** General-purpose solvers with symplectic integrators
+- **Unique to this source:** Adams5, Butcher5, LeapFrog, Verlet
+- **Special features:** Only source with symplectic integrators and multistep methods
+- **Overlaps with:** ejs_lib.jar (EulerRichardson, CashKarp45, DormandPrince45≈Dopri5)
 
 ### Status
-- **Tested:** 0 solvers ❌
-- **Available for testing:** All 7 ✅
+- ✅ All 7 solvers compiled and ready to use
+- ❌ **0 solvers tested** (0% coverage)
+- 🔍 Needs testing, especially symplectic and multistep methods
 
 ---
 
-## Source 2: ejs_lib.jar (Easy Java Simulations Library)
+## Source 2: ejs_lib.jar (Compiled JAR)
 
 **Location:** `/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar`
+**Type:** Compiled binary (JAR file)
 **Package:** `org.opensourcephysics.numerics.ode_solvers.rk`
 
-### Main Solvers (10 total)
+### Inventory (13 solvers)
 
-#### Fixed-Step Explicit Methods
-1. **Euler** - 1st order ✅ *tested*
-2. **EulerRichardson** - 2nd order ✅ *tested*
-3. **RK4** - 4th order classical Runge-Kutta ✅ *tested*
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 1 | **Euler** | 1st | Fixed-step | ✅ |
+| 2 | **EulerRichardson** | 2nd | Fixed-step | ✅ |
+| 3 | **RK4** | 4th | Fixed-step | ✅ |
+| 4 | **BogackiShampine23** | 3(2) | Adaptive RK | ❌ |
+| 5 | **CashKarp45** | 5(4) | Adaptive RK | ❌ |
+| 6 | **Dopri5** | 5(4) | Adaptive RK | ✅ |
+| 7 | **Dopri853** | 8(5,3) | Adaptive RK | ✅ |
+| 8 | **Fehlberg78** | 7(8) | Adaptive RK | ❌ |
+| 9 | **Fehlberg8** | 8th | Adaptive RK | ❌ |
+| 10 | **Radau5** | 5th | Implicit | ✅ |
+| 11 | **Radau5Light** | 5th | Implicit | ❌ |
+| 12 | **Radau5Adaptive** | 5th | Implicit | ❌ |
+| 13 | **+ variants in rk package** | - | Various | ❌ |
 
-#### Adaptive Embedded Runge-Kutta Methods
-4. **Dopri5** - Dormand-Prince 5(4) ✅ *tested*
-5. **Dopri853** - Dormand-Prince 8(5,3) ✅ *tested*
-6. **BogackiShampine23** - Bogacki-Shampine 3(2)
-7. **CashKarp45** - Cash-Karp 5(4)
-8. **Fehlberg78** - Fehlberg 7(8)
-9. **Fehlberg8** - Fehlberg 8th order
-10. **Radau5** - 5th order implicit Radau IIA ✅ *tested*
-
-### IRK Subpackage (3 additional)
-**Package:** `org.opensourcephysics.numerics.ode_solvers.rk.irk`
-
-11. **Radau5** - Main implicit implementation (may duplicate above)
-12. **Radau5Light** - Lightweight version
-13. **Radau5Adaptive** - Enhanced adaptive version
+### Characteristics
+- **Focus:** Comprehensive RK methods from low to very high order
+- **Unique to this source:** Euler, RK4, BogackiShampine23, Fehlberg78, Fehlberg8
+- **Special features:** Widest variety of adaptive embedded methods
+- **Overlaps with:** osp.jar, core-solvers, ejs-solvers (many overlaps!)
 
 ### Status
-- **Tested:** 6 solvers ✅
-- **Available but untested:** 7 solvers
-- **Coverage:** 46%
+- ✅ All 13 solvers compiled and ready to use
+- ✅ **6 solvers tested** (46% coverage) - BEST COVERAGE
+- 🔍 7 untested (BogackiShampine23, CashKarp45, Fehlberg78/8, Radau5Light/Adaptive)
 
 ---
 
-## Source 3: core-solvers (OSP ODE Solvers Module)
+## Source 3: core-solvers (Source Module)
 
-**Location:** `/storage/develop/opensourcephysics/05-ode/core-solvers`
+**Location:** `/storage/develop/opensourcephysics/05-ode/core-solvers/`
+**Type:** Source code (compiled to build/)
 **Package:** `org.opensourcephysics.ode`
 
-### Main Solvers (4 total)
+### Inventory (6 solvers)
 
-#### Explicit Runge-Kutta
-1. **Dopri5** - Dormand-Prince 5(4), OSP implementation
-2. **Dopri853** - Dormand-Prince 8(5,3), OSP implementation
-3. **ExplicitRKSolver** - Base class for explicit RK methods
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 1 | **Dopri5** | 5(4) | Adaptive RK | ❌ |
+| 2 | **Dopri853** | 8(5,3) | Adaptive RK | ❌ |
+| 3 | **ExplicitRKSolver** | - | Base class | ❌ |
+| 4 | **Radau5** | 5th | Implicit | ✅ |
+| 5 | **Radau5Light** (IRK) | 5th | Implicit | ❌ |
+| 6 | **Radau5Adaptive** (IRK) | 5th | Implicit | ❌ |
 
-#### Implicit Methods
-4. **Radau5** - 5th order implicit Radau IIA ✅ *tested*
-
-### IRK Subpackage (2 additional)
-**Package:** `org.opensourcephysics.ode.IRK`
-
-5. **Radau5Light** - Simplified version
-6. **Radau5Adaptive** - Enhanced adaptive version
-
-### Support Classes
-- **MultistepSolvers** - Framework for multistep methods
-- **ODEInterpolationSolver** - Dense output support
-- **ODEInterpolator** - Interpolation interface
+### Characteristics
+- **Focus:** High-quality implementations of key algorithms
+- **Unique to this source:** ExplicitRKSolver (base class for custom methods)
+- **Special features:** IRK (Implicit Runge-Kutta) framework
+- **Overlaps with:** ejs_lib.jar (Dopri5, Dopri853, Radau5 variants)
 
 ### Status
-- **Tested:** 1 solver (Radau5) ✅
-- **Available but untested:** 5 solvers
-- **Coverage:** 17%
+- ✅ Source available, builds to build/
+- ✅ **1 solver tested** (OSP-Radau5)
+- 🔍 5 untested (17% coverage)
+- ❓ **Question:** Are these identical to ejs_lib.jar versions or different implementations?
 
 ---
 
-## Complete Comparison Table
+## Source 4: ejs-solvers (Source Module) **NEW!**
 
-| Solver Name | osp.jar | ejs_lib.jar | core-solvers | Tested? |
-|-------------|---------|-------------|--------------|---------|
-| **Euler** | ❌ | ✅ | ❌ | ✅ EJS |
-| **EulerRichardson** | ✅ | ✅ | ❌ | ✅ EJS |
-| **RK4** | ❌ | ✅ | ❌ | ✅ EJS |
-| **BogackiShampine23** | ❌ | ✅ | ❌ | ❌ |
-| **Butcher5** | ✅ | ❌ | ❌ | ❌ |
-| **CashKarp45** | ✅ | ✅ | ❌ | ❌ |
-| **Dopri5 / DormandPrince45** | ✅ (as DP45) | ✅ | ✅ | ✅ EJS |
-| **Dopri853** | ❌ | ✅ | ✅ | ✅ EJS |
-| **Fehlberg78** | ❌ | ✅ | ❌ | ❌ |
-| **Fehlberg8** | ❌ | ✅ | ❌ | ❌ |
-| **Radau5** | ❌ | ✅ | ✅ | ✅ Both! |
-| **Radau5Light** | ❌ | ✅ | ✅ | ❌ |
-| **Radau5Adaptive** | ❌ | ✅ | ✅ | ❌ |
-| **Adams5** | ✅ | ❌ | ❌ | ❌ |
-| **LeapFrog** | ✅ | ❌ | ❌ | ❌ |
-| **Verlet** | ✅ | ❌ | ❌ | ❌ |
-| **ExplicitRKSolver** | ❌ | ❌ | ✅ | ❌ |
+**Location:** `/storage/develop/opensourcephysics/05-ode/ejs-solvers/`
+**Type:** Source code (uncompiled?)
+**Packages:**
+- `org.opensourcephysics.numerics.rk`
+- `org.opensourcephysics.numerics.qss` **(QSS METHODS!)**
 
----
+### Inventory (13+ solvers)
 
-## What Was Tested
+#### Traditional RK Methods (10)
 
-### From ejs_lib.jar (6 solvers)
-1. EJS-Euler
-2. EJS-EulerRichardson
-3. EJS-RK4
-4. EJS-Dopri5
-5. EJS-Dopri853
-6. EJS-Radau5
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 1 | **Euler** | 1st | Fixed-step | ❌ |
+| 2 | **EulerRichardson** | 2nd | Fixed-step | ❌ |
+| 3 | **RK4** | 4th | Fixed-step | ❌ |
+| 4 | **BogackiShampine23** | 3(2) | Adaptive RK | ❌ |
+| 5 | **CashKarp45** | 5(4) | Adaptive RK | ❌ |
+| 6 | **Dopri5** | 5(4) | Adaptive RK | ❌ |
+| 7 | **Dopri853** | 8(5,3) | Adaptive RK | ❌ |
+| 8 | **Fehlberg78** | 7(8) | Adaptive RK | ❌ |
+| 9 | **Fehlberg8** | 8th | Adaptive RK | ❌ |
+| 10 | **Radau5** | 5th | Implicit | ❌ |
 
-### From core-solvers (1 solver)
-7. OSP-Radau5
+#### QSS Methods (3) **UNIQUE!**
 
-### From osp.jar (0 solvers)
-None tested! ❌
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 11 | **Qss** | 1st | Quantized State | ❌ |
+| 12 | **Qss2** | 2nd | Quantized State | ❌ |
+| 13 | **Qss3** | 3rd | Quantized State | ❌ |
 
----
+### Characteristics
+- **Focus:** EJS solver implementations + QSS methods
+- **Unique to this source:** QSS, Qss2, Qss3 (completely different paradigm!)
+- **Special features:**
+  - Multirate ODE framework
+  - QSS (Quantized State Systems) - discrete-event simulation approach
+  - Good for stiff systems and systems with widely varying time scales
+- **Overlaps with:** ejs_lib.jar (RK methods appear identical in name)
 
-## Coverage Analysis
+### Status
+- ✅ Source available
+- ❓ Build status unknown
+- ❌ **0 solvers tested** (0% coverage)
+- ❓ **Critical Question:** Are these RK methods identical to ejs_lib.jar or different implementations?
 
-| Source | Total Solvers | Tested | Untested | Coverage |
-|--------|---------------|--------|----------|----------|
-| **osp.jar** | 7 | 0 | 7 | 0% |
-| **ejs_lib.jar** | 13 | 6 | 7 | 46% |
-| **core-solvers** | 6 | 1 | 5 | 17% |
-| **TOTAL** | 26 | 7 | 19 | **27%** |
+### QSS Methods - Special Note
 
----
+**QSS (Quantized State Systems)** represent a fundamentally different approach:
+- **Traditional ODE solvers:** Time-stepping (advance solution at regular or adaptive time steps)
+- **QSS methods:** Discrete-event simulation (advance solution when state changes by quantum)
 
-## Unique Solvers by Type
+**Applications:**
+- Stiff systems
+- Systems with discontinuities
+- Hybrid continuous/discrete systems
+- Systems with widely varying time scales
 
-### Explicit Fixed-Step (6 unique)
-- Euler (EJS)
-- EulerRichardson (osp.jar, EJS)
-- RK4 (EJS)
-- Butcher5 (osp.jar)
-- LeapFrog (osp.jar)
-- Verlet (osp.jar)
-
-### Adaptive Embedded RK (9 unique)
-- BogackiShampine23 (EJS) - 3rd order
-- Dopri5/DormandPrince45 (all 3 sources) - 5th order
-- Dopri853 (EJS, core-solvers) - 8th order
-- CashKarp45 (osp.jar, EJS) - 5th order
-- Fehlberg78 (EJS) - 7th/8th order
-- Fehlberg8 (EJS) - 8th order
-
-### Implicit Methods (3 unique)
-- Radau5 (EJS, core-solvers)
-- Radau5Light (EJS, core-solvers)
-- Radau5Adaptive (EJS, core-solvers)
-
-### Multistep (1 unique)
-- Adams5 (osp.jar)
-
-### Symplectic (2 unique)
-- LeapFrog (osp.jar)
-- Verlet (osp.jar)
-
-**Total Unique Implementations: ~20 distinct solvers**
+**Literature:**
+- Kofman & Junco (2001): "Quantized-state systems"
+- Cellier & Kofman (2006): "Continuous System Simulation"
 
 ---
 
-## Recommendations for Additional Testing
+## Critical Investigation Needed
 
-### High Priority (Should Test Next)
+### Question 1: core-solvers vs JAR files
 
-#### From osp.jar:
-1. **Adams5** - Only multistep method available
-2. **Butcher5** - 5th order RK to compare with Dopri5
-3. **LeapFrog** - Symplectic integrator (good for Hamiltonian systems)
-4. **Verlet** - Symplectic integrator (standard for molecular dynamics)
+**Are the solvers in core-solvers identical to those in JAR files?**
 
-#### From ejs_lib.jar:
-5. **BogackiShampine23** - 3rd order adaptive
-6. **CashKarp45** - Alternative 5th order method
-7. **Fehlberg78** - Very high order (7/8)
+Potentially same implementations:
+- **core-solvers Dopri5** vs **ejs_lib.jar Dopri5** vs **osp.jar DormandPrince45**
+- **core-solvers Dopri853** vs **ejs_lib.jar Dopri853**
+- **core-solvers Radau5** vs **ejs_lib.jar Radau5**
 
-#### From core-solvers:
-8. **Dopri5** (OSP version) - Compare against EJS-Dopri5
-9. **Dopri853** (OSP version) - Compare against EJS-Dopri853
+**Our test results already show:** OSP-Radau5 (core-solvers) performs VERY differently than EJS-Radau5 (ejs_lib.jar):
+- OSP-Radau5: 16 steps, error 5.56×10⁻⁷
+- EJS-Radau5: 51 steps, error 1.10×10⁻⁵
 
-### Medium Priority
-- Fehlberg8 (EJS)
-- Radau5Light (both sources)
-- Radau5Adaptive (both sources)
+**This suggests:** Different implementations or different parameter tuning!
 
-### Special Interest
-- **Symplectic integrators** (LeapFrog, Verlet) - For Hamiltonian/conservative systems
-- **Multistep** (Adams5) - For very smooth problems where startup cost is acceptable
+### Question 2: ejs-solvers vs ejs_lib.jar
+
+**Are the solvers in ejs-solvers source code identical to compiled ejs_lib.jar?**
+
+Possibilities:
+1. **Identical:** ejs-solvers is the source for ejs_lib.jar
+2. **Different versions:** ejs-solvers is newer/older than ejs_lib.jar
+3. **Different implementations:** Separate implementations with same names
+
+**How to investigate:**
+- Compare source code in ejs-solvers with decompiled ejs_lib.jar
+- Compare package names and structure
+- Test identical problems and compare results
+- Check version numbers and dates
 
 ---
 
-## Overlapping Implementations
+## Overlap Analysis
 
-### Solvers Available in Multiple Sources
+### Solvers Present in Multiple Sources
 
-#### EulerRichardson
-- osp.jar: `org.opensourcephysics.numerics.EulerRichardson`
-- ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.EulerRichardson`
+#### EulerRichardson (3 sources)
+1. osp.jar: `org.opensourcephysics.numerics.EulerRichardson`
+2. ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.EulerRichardson`
+3. ejs-solvers: `org.opensourcephysics.numerics.rk.EulerRichardson`
 
-#### CashKarp45
-- osp.jar: `org.opensourcephysics.numerics.CashKarp45`
-- ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.CashKarp45`
+#### CashKarp45 (3 sources)
+1. osp.jar: `org.opensourcephysics.numerics.CashKarp45`
+2. ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.CashKarp45`
+3. ejs-solvers: `org.opensourcephysics.numerics.rk.CashKarp45`
 
-#### Dopri5 / DormandPrince45
-- osp.jar: `org.opensourcephysics.numerics.DormandPrince45`
-- ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.Dopri5`
-- core-solvers: `org.opensourcephysics.ode.Dopri5`
+#### Dopri5 / DormandPrince45 (4 sources!)
+1. osp.jar: `org.opensourcephysics.numerics.DormandPrince45`
+2. ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.Dopri5`
+3. core-solvers: `org.opensourcephysics.ode.Dopri5`
+4. ejs-solvers: `org.opensourcephysics.numerics.rk.Dopri5`
 
-#### Dopri853
-- ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.Dopri853`
-- core-solvers: `org.opensourcephysics.ode.Dopri853`
+#### Dopri853 (3 sources)
+1. ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.Dopri853`
+2. core-solvers: `org.opensourcephysics.ode.Dopri853`
+3. ejs-solvers: `org.opensourcephysics.numerics.rk.Dopri853`
 
-#### Radau5 (all variants)
-- ejs_lib.jar: Multiple versions
-- core-solvers: Multiple versions
+#### Radau5 (3 sources)
+1. ejs_lib.jar: `org.opensourcephysics.numerics.ode_solvers.rk.Radau5`
+2. core-solvers: `org.opensourcephysics.ode.Radau5`
+3. ejs-solvers: `org.opensourcephysics.numerics.rk.Radau5`
 
-**This creates opportunities for cross-implementation comparison!**
+---
+
+## Testing Coverage Summary
+
+### What Was Tested (7 solvers)
+
+**From ejs_lib.jar:**
+1. EJS-Euler ✅
+2. EJS-EulerRichardson ✅
+3. EJS-RK4 ✅
+4. EJS-Dopri5 ✅
+5. EJS-Dopri853 ✅
+6. EJS-Radau5 ✅
+
+**From core-solvers:**
+7. OSP-Radau5 ✅
+
+**From osp.jar:** None ❌
+**From ejs-solvers:** None ❌
+
+### Overall Coverage
+
+| Source | Tested | Total | Coverage |
+|--------|--------|-------|----------|
+| osp.jar | 0 | 7 | 0% |
+| ejs_lib.jar | 6 | 13 | 46% |
+| core-solvers | 1 | 6 | 17% |
+| ejs-solvers | 0 | 13 | 0% |
+| **TOTAL** | **7** | **~39** | **18%** |
+
+---
+
+## Recommendations for Future Testing
+
+### Priority 1: Unique Solvers (Not Available Elsewhere)
+
+**From osp.jar:**
+1. ✨ **Adams5** - Only multistep method available
+2. ✨ **Butcher5** - Unique 5th order RK
+3. ✨ **LeapFrog** - Symplectic (Hamiltonian systems)
+4. ✨ **Verlet** - Symplectic (molecular dynamics)
+
+**From ejs-solvers:**
+5. ✨ **Qss** - QSS 1st order (discrete-event simulation)
+6. ✨ **Qss2** - QSS 2nd order
+7. ✨ **Qss3** - QSS 3rd order
+
+### Priority 2: Cross-Implementation Comparison
+
+**Test same solver from multiple sources:**
+8. **Dopri5:** Test all 4 versions (osp.jar/DP45, ejs_lib, core-solvers, ejs-solvers)
+9. **Dopri853:** Test all 3 versions (ejs_lib, core-solvers, ejs-solvers)
+10. **Radau5:** Expand test (already tested 2, add ejs-solvers version)
+11. **EulerRichardson:** Test all 3 versions
+12. **CashKarp45:** Test all 3 versions
+
+### Priority 3: Untested High-Performance Methods
+
+**From ejs_lib.jar:**
+13. **BogackiShampine23** - 3rd order adaptive
+14. **Fehlberg78** - Very high order (7/8)
+15. **Fehlberg8** - Ultra high order
+16. **Radau5Light** - Lightweight implicit
+17. **Radau5Adaptive** - Enhanced implicit
 
 ---
 
 ## Summary Statistics
 
-- **Total solver implementations across all sources:** 26
-- **Unique solver algorithms:** ~20
-- **Tested:** 7 (27% coverage)
-- **Untested:** 19 (73% remaining)
-- **Sources with overlap:** 3 algorithms have 2+ implementations
-- **Unique to osp.jar:** Adams5, Butcher5, LeapFrog, Verlet
-- **Unique to ejs_lib.jar:** Euler, RK4, BogackiShampine23, Fehlberg78/8
-- **Unique to core-solvers:** ExplicitRKSolver
+### Solver Counts
+- **Total implementations:** ~39
+- **Unique algorithms:** ~22
+- **Tested:** 7 (18%)
+- **Untested:** 32 (82%)
+
+### By Solver Type
+- **Explicit fixed-step:** 4 unique
+- **Adaptive RK:** 8 unique
+- **Implicit:** 3 unique
+- **Multistep:** 1 unique (Adams5)
+- **Symplectic:** 2 unique (LeapFrog, Verlet)
+- **QSS:** 3 unique (Qss, Qss2, Qss3)
+- **Base classes:** 1 (ExplicitRKSolver)
+
+### Sources
+- **JAR files (compiled):** 2 sources, 20 solvers
+- **Source modules:** 2 sources, 19 solvers
+- **Overlap:** Significant (many solvers appear in 2-4 sources)
+
+### Key Unknowns
+❓ Are core-solvers implementations same as JAR versions?
+❓ Are ejs-solvers implementations same as ejs_lib.jar?
+❓ What are the version/date relationships?
+❓ Are there performance differences beyond step control?
 
 ---
 
-## Clarification on Project Results
+## Next Steps
 
-### What "6 from EJS, 1 from OSP" Means
-
-In the DATA.md report:
-- **"6 from EJS"** = 6 solvers from **ejs_lib.jar** (not all 13 available!)
-- **"1 from OSP"** = 1 solver from **core-solvers** (not from osp.jar!)
-
-### What Was NOT Tested
-- **0 solvers from osp.jar** (despite having 7 available)
-- **7 solvers from ejs_lib.jar** (47% untested)
-- **5 solvers from core-solvers** (83% untested)
+1. **Investigate source relationships** (is ejs-solvers the source for ejs_lib.jar?)
+2. **Test unique solvers** (Adams5, Butcher5, LeapFrog, Verlet, QSS methods)
+3. **Cross-implementation comparison** (test same solver from different sources)
+4. **Build status** (ensure ejs-solvers can be compiled)
+5. **Version analysis** (check dates, version numbers, changelogs)
 
 ---
 
-## Future Expansion Opportunities
-
-### Comprehensive Comparison (Phase 2)
-Test ALL 26 solver implementations on the same problem to create a complete accuracy and efficiency matrix.
-
-### Cross-Implementation Comparison (Phase 3)
-For overlapping solvers (EulerRichardson, CashKarp45, Dopri5, Dopri853, Radau5), compare:
-- Accuracy differences
-- Step size control strategies
-- Computational efficiency
-- Implementation quality
-
-### Specialized Testing (Phase 4)
-- **Stiff problems** - Test implicit methods (Radau5 variants)
-- **Hamiltonian systems** - Test symplectic integrators (LeapFrog, Verlet)
-- **Smooth problems** - Test high-order methods (Fehlberg78, Dopri853)
-- **Long-term integration** - Test multistep methods (Adams5)
-
----
-
-*Document created: 2024-12-06*
-*Comprehensive inventory of ALL ODE solvers from all three sources*
+*Document updated: 2024-12-06*
+*Now includes ALL FOUR sources of ODE solvers*
+*Total: ~39 solver implementations, 18% tested*
