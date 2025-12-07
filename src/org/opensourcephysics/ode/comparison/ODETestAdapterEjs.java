@@ -11,7 +11,7 @@ import org.opensourcephysics.numerics.ode_solvers.EjsS_ODE;
 import org.opensourcephysics.numerics.ode_solvers.InterpolatorEventSolver;
 
 /**
- * Adapter that wraps ODETest (which implements ODE interface for core-solvers)
+ * Adapter that wraps ODETest (which implements ODE interface for adaptive-solvers)
  * and makes it work with EJS solvers (which require EjsS_ODE interface).
  *
  * This allows us to use the same test ODE with both solver frameworks.

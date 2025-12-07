@@ -9,6 +9,6 @@
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" exported="" name="osp" level="project" />
     <orderEntry type="library" exported="" name="ejs_lib" level="project" />
-    <orderEntry type="module" module-name="core-solvers" exported="" />
+    <orderEntry type="module" module-name="adaptive-solvers" exported="" />
   </component>
 </module>

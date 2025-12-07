@@ -1,6 +1,6 @@
 # OSP vs EJS ODE Solvers Comparison
 
-A comprehensive comparison tool for evaluating ODE solvers from two different implementations: Open Source Physics (OSP) core-solvers and Easy Java Simulations (EJS) numerical library.
+A comprehensive comparison tool for evaluating ODE solvers from two different implementations: Open Source Physics (OSP) adaptive-solvers and Easy Java Simulations (EJS) numerical library.
 
 ## Overview
 
@@ -75,9 +75,9 @@ This tool is valuable for:
 5. **EJS-Dopri853** - Dormand-Prince 8(5,3) method
 6. **EJS-Radau5** - Fifth-order implicit Radau IIA method
 
-### OSP Solvers (1 solver from core-solvers)
+### OSP Solvers (1 solver from adaptive-solvers)
 
-7. **OSP-Radau5** - Fifth-order implicit Radau IIA method from OSP core-solvers library
+7. **OSP-Radau5** - Fifth-order implicit Radau IIA method from OSP adaptive-solvers library
 
 ## Project Structure
 
@@ -114,8 +114,8 @@ osp-ejs-comparison/
   - Provides: EJS ODE solvers (Euler, RK4, Dopri5, Dopri853, Radau5, etc.)
 
 ### Modules
-- **core-solvers** - OSP ODE solvers module
-  - Location: `/storage/develop/opensourcephysics/05-ode/core-solvers`
+- **adaptive-solvers** - OSP ODE solvers module
+  - Location: `/storage/develop/opensourcephysics/05-ode/adaptive-solvers`
   - Provides: OSP Radau5 solver implementation
 
 ## How It Works
@@ -203,7 +203,7 @@ EJS-Euler Statistics:
 ### Prerequisites
 - Java 11 or higher
 - IntelliJ IDEA (or any Java IDE)
-- Dependencies: osp.jar, ejs_lib.jar, core-solvers module
+- Dependencies: osp.jar, ejs_lib.jar, adaptive-solvers module
 
 ### IntelliJ IDEA Setup
 
@@ -212,8 +212,8 @@ See `/storage/develop/opensourcephysics/BUILD-PROJECTS-IDEA.md` for detailed ins
 **Quick Setup:**
 1. File → Open → Select this directory
 2. File → Project Structure → Modules
-3. Import core-solvers as module
-4. Add module dependency: core-solvers
+3. Import adaptive-solvers as module
+4. Add module dependency: adaptive-solvers
 5. Libraries should include: osp, ejs_lib
 6. Build → Rebuild Project
 
@@ -221,12 +221,12 @@ See `/storage/develop/opensourcephysics/BUILD-PROJECTS-IDEA.md` for detailed ins
 
 ```bash
 # Compile
-javac -cp osp.jar:ejs_lib.jar:core-solvers/build \
+javac -cp osp.jar:ejs_lib.jar:adaptive-solvers/build \
   -d build \
   src/org/opensourcephysics/ode/comparison/*.java
 
 # Run
-java -cp osp.jar:ejs_lib.jar:core-solvers/build:build \
+java -cp osp.jar:ejs_lib.jar:adaptive-solvers/build:build \
   org.opensourcephysics.ode.comparison.ComparisonApp
 ```
 
