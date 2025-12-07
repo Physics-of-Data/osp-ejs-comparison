@@ -3,13 +3,13 @@
 ## Executive Summary
 
 **FOUR independent sources of ODE solvers:**
-1. **osp.jar** - 7 solvers (compiled JAR)
+1. **osp.jar** - 16 solvers (compiled JAR)
 2. **ejs_lib.jar** - 13 solvers (compiled JAR)
 3. **core-solvers** - 6 solvers (source module)
 4. **ejs-solvers** - 13 solvers (source module) **INCLUDING QSS METHODS!**
 
-**Total: ~35+ solver implementations**
-**Tested in this project: 7 solvers (20% coverage)**
+**Total: ~48 solver implementations**
+**Tested in this project: 7 solvers (15% coverage)**
 
 **Key Question for Investigation:** Are the solvers in core-solvers and ejs-solvers identical to those in the JAR files, or are they different implementations?
 
@@ -21,42 +21,52 @@
 
 | Source | Type | Location | Total Solvers | Tested | Coverage |
 |--------|------|----------|---------------|--------|----------|
-| **osp.jar** | JAR | `/storage/develop/opensourcephysics/00-core/` | 7 | 0 | 0% |
+| **osp.jar** | JAR | `/storage/develop/opensourcephysics/00-core/` | 16 | 0 | 0% |
 | **ejs_lib.jar** | JAR | `/storage/develop/opensourcephysics/01-ejs/EJS/bin/` | 13 | 6 | 46% |
 | **core-solvers** | Source | `/storage/develop/opensourcephysics/05-ode/core-solvers/` | 6 | 1 | 17% |
 | **ejs-solvers** | Source | `/storage/develop/opensourcephysics/05-ode/ejs-solvers/` | 13 | 0 | 0% |
-| **TOTAL** | - | - | **~39** | **7** | **18%** |
+| **TOTAL** | - | - | **~48** | **7** | **15%** |
+
+
 
 ### Table 2: Solver Types Across All Sources
 
 | Solver Type | osp.jar | ejs_lib.jar | core-solvers | ejs-solvers | Total |
 |-------------|---------|-------------|--------------|-------------|-------|
-| **Explicit Fixed-Step** | 1 | 3 | 0 | 3 | 4 unique |
-| **Adaptive RK** | 3 | 7 | 2 | 7 | 8 unique |
+| **Explicit Fixed-Step** | 6 | 3 | 0 | 3 | 6 unique |
+| **Adaptive RK** | 4 | 7 | 2 | 7 | 8 unique |
 | **Implicit** | 0 | 3 | 3 | 1 | 3 unique |
-| **Multistep** | 1 | 0 | 0 | 0 | 1 unique |
+| **Multistep** | 3 | 0 | 0 | 0 | 3 unique |
 | **Symplectic** | 2 | 0 | 0 | 0 | 2 unique |
 | **QSS** | 0 | 0 | 0 | 3 | 3 unique |
-| **Other** | 0 | 0 | 1 | 0 | 1 unique |
+| **Other** | 1 | 0 | 1 | 0 | 1 unique |
+
+
 
 ### Table 3: Specific Solvers by Source
 
 | Solver Name | osp.jar | ejs_lib.jar | core-solvers | ejs-solvers | Tested? |
 |-------------|---------|-------------|--------------|-------------|---------|
-| **Euler** | ❌ | ✅ | ❌ | ✅ | ✅ EJS-lib |
+| **Euler** | ✅ | ✅ | ❌ | ✅ | ✅ EJS-lib |
 | **EulerRichardson** | ✅ | ✅ | ❌ | ✅ | ✅ EJS-lib |
-| **RK4** | ❌ | ✅ | ❌ | ✅ | ✅ EJS-lib |
-| **BogackiShampine23** | ❌ | ✅ | ❌ | ✅ | ❌ |
+| **Ralston2** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Heun3** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **RK4** | ✅ | ✅ | ❌ | ✅ | ✅ EJS-lib |
 | **Butcher5** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **BogackiShampine23** | ❌ | ✅ | ❌ | ✅ | ❌ |
 | **CashKarp45** | ✅ | ✅ | ❌ | ✅ | ❌ |
 | **Dopri5** | ✅ (as DP45) | ✅ | ✅ | ✅ | ✅ EJS-lib |
 | **Dopri853** | ❌ | ✅ | ✅ | ✅ | ✅ EJS-lib |
 | **Fehlberg78** | ❌ | ✅ | ❌ | ✅ | ❌ |
-| **Fehlberg8** | ❌ | ✅ | ❌ | ✅ | ❌ |
+| **Fehlberg8** | ✅ | ✅ | ❌ | ✅ | ❌ |
+| **RK45** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **RK45MultiStep** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Radau5** | ❌ | ✅ | ✅ | ✅ | ✅ Both |
 | **Radau5Light** | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Radau5Adaptive** | ❌ | ✅ | ✅ | ❌ | ❌ |
+| **Adams4** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Adams5** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Adams6** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **LeapFrog** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Verlet** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **ExplicitRKSolver** | ❌ | ❌ | ✅ | ❌ | ❌ |
@@ -74,28 +84,57 @@
 **Type:** Compiled binary (JAR file)
 **Package:** `org.opensourcephysics.numerics`
 
-### Inventory (7 solvers)
+### Inventory (16 solvers)
 
+#### Explicit Fixed-Step (6)
 | # | Solver | Order | Type | Tested |
 |---|--------|-------|------|--------|
-| 1 | **Adams5** | 5th | Multistep | ❌ |
-| 2 | **Butcher5** | 5th | Explicit RK | ❌ |
-| 3 | **CashKarp45** | 4/5 | Adaptive RK | ❌ |
-| 4 | **DormandPrince45** | 4/5 | Adaptive RK | ❌ |
-| 5 | **EulerRichardson** | 2nd | Explicit | ❌ |
-| 6 | **LeapFrog** | 2nd | Symplectic | ❌ |
-| 7 | **Verlet** | 2nd | Symplectic | ❌ |
+| 1 | **Euler** | 1st | Explicit RK | ❌ |
+| 2 | **EulerRichardson** | 2nd | Explicit RK | ❌ |
+| 3 | **Ralston2** | 2nd | Explicit RK | ❌ |
+| 4 | **Heun3** | 3rd | Explicit RK | ❌ |
+| 5 | **RK4** | 4th | Explicit RK | ❌ |
+| 6 | **Butcher5** | 5th | Explicit RK | ❌ |
+
+#### Adaptive Embedded RK (4)
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 7 | **CashKarp45** | 4/5 | Embedded RK | ❌ |
+| 8 | **DormandPrince45** | 4/5 | Embedded RK | ❌ |
+| 9 | **Fehlberg8** | 8th | Embedded RK | ❌ |
+| 10 | **RK45** | 4/5 | Wrapper | ❌ |
+
+#### Multistep Methods (3)
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 11 | **Adams4** | 4th | Multistep PC | ❌ |
+| 12 | **Adams5** | 5th | Multistep PC | ❌ |
+| 13 | **Adams6** | 6th | Multistep PC | ❌ |
+
+#### Symplectic Integrators (2)
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 14 | **LeapFrog** | 3rd | Symplectic | ❌ |
+| 15 | **Verlet** | 2nd | Symplectic | ❌ |
+
+#### Other (1)
+| # | Solver | Order | Type | Tested |
+|---|--------|-------|------|--------|
+| 16 | **RK45MultiStep** | 4/5 | Adaptive/Fixed output | ❌ |
 
 ### Characteristics
-- **Focus:** General-purpose solvers with symplectic integrators
-- **Unique to this source:** Adams5, Butcher5, LeapFrog, Verlet
-- **Special features:** Only source with symplectic integrators and multistep methods
-- **Overlaps with:** ejs_lib.jar (EulerRichardson, CashKarp45, DormandPrince45≈Dopri5)
+- **Focus:** Comprehensive general-purpose solver library
+- **Unique to this source:** Euler, Ralston2, Heun3, Butcher5, Adams4/5/6, LeapFrog, Verlet, RK45, RK45MultiStep
+- **Special features:**
+  - Only source with complete Adams family (4th, 5th, 6th order)
+  - Only source with symplectic integrators (LeapFrog, Verlet)
+  - Wide range of fixed-step RK methods (1st through 5th order)
+- **Overlaps with:** ejs_lib.jar, ejs-solvers (Euler, EulerRichardson, RK4, CashKarp45, Fehlberg8)
 
 ### Status
-- ✅ All 7 solvers compiled and ready to use
+- ✅ All 16 solvers compiled and ready to use
 - ❌ **0 solvers tested** (0% coverage)
-- 🔍 Needs testing, especially symplectic and multistep methods
+- 🔍 High priority for testing: unique solvers (Adams family, symplectic integrators, Ralston2, Heun3)
 
 ---
 
@@ -321,11 +360,11 @@ Possibilities:
 
 | Source | Tested | Total | Coverage |
 |--------|--------|-------|----------|
-| osp.jar | 0 | 7 | 0% |
+| osp.jar | 0 | 16 | 0% |
 | ejs_lib.jar | 6 | 13 | 46% |
 | core-solvers | 1 | 6 | 17% |
 | ejs-solvers | 0 | 13 | 0% |
-| **TOTAL** | **7** | **~39** | **18%** |
+| **TOTAL** | **7** | **~48** | **15%** |
 
 ---
 
@@ -367,23 +406,23 @@ Possibilities:
 ## Summary Statistics
 
 ### Solver Counts
-- **Total implementations:** ~39
-- **Unique algorithms:** ~22
-- **Tested:** 7 (18%)
-- **Untested:** 32 (82%)
+- **Total implementations:** ~48
+- **Unique algorithms:** ~28
+- **Tested:** 7 (15%)
+- **Untested:** 41 (85%)
 
 ### By Solver Type
-- **Explicit fixed-step:** 4 unique
+- **Explicit fixed-step:** 6 unique (Euler, EulerRichardson, Ralston2, Heun3, RK4, Butcher5)
 - **Adaptive RK:** 8 unique
-- **Implicit:** 3 unique
-- **Multistep:** 1 unique (Adams5)
+- **Implicit:** 3 unique (Radau5, Radau5Light, Radau5Adaptive)
+- **Multistep:** 3 unique (Adams4, Adams5, Adams6)
 - **Symplectic:** 2 unique (LeapFrog, Verlet)
 - **QSS:** 3 unique (Qss, Qss2, Qss3)
-- **Base classes:** 1 (ExplicitRKSolver)
+- **Other:** RK45, RK45MultiStep, ExplicitRKSolver
 
 ### Sources
-- **JAR files (compiled):** 2 sources, 20 solvers
-- **Source modules:** 2 sources, 19 solvers
+- **JAR files (compiled):** 2 sources, 29 solvers (16 + 13)
+- **Source modules:** 2 sources, 19 solvers (6 + 13)
 - **Overlap:** Significant (many solvers appear in 2-4 sources)
 
 ### Key Unknowns
@@ -406,4 +445,5 @@ Possibilities:
 
 *Document updated: 2024-12-06*
 *Now includes ALL FOUR sources of ODE solvers*
-*Total: ~39 solver implementations, 18% tested*
+*CORRECTED: osp.jar has 16 solvers (not 7)*
+*Total: ~48 solver implementations, 15% tested*
