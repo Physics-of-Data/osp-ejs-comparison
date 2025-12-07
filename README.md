@@ -315,6 +315,168 @@ See `DATA.md` for detailed analysis of results, including:
 
 This project is part of the Open Source Physics project ecosystem.
 
+---
+
+## JSON-Based Configuration System (NEW!)
+
+This enhanced version allows testing **any solver from any source** using simple JSON configuration files - no code changes required!
+
+### Quick Start
+
+```bash
+java -cp "bin:lib/json.jar:..." \
+  org.opensourcephysics.ode.comparison.SolverComparisonApp
+```
+
+1. Click **"Choose Config"**
+2. Select a JSON file (see `config-examples/`)
+3. Click **"Run Comparison"**
+4. View detailed error statistics!
+
+### JSON Configuration Format
+
+```json
+{
+  "solvers": [
+    {
+      "name": "Dopri5",
+      "location": "/path/to/ejs_lib.jar",
+      "description": "EJS-Dopri5",
+      "source": "EJS"
+    }
+  ],
+  "testConfiguration": {
+    "tStart": 0.0,
+    "tEnd": 10.0,
+    "stepSize": 0.1,
+    "tolerance": 1.0e-6
+  }
+}
+```
+
+### System Architecture
+
+**Core Components:**
+- `DynamicClassLoader` - Loads classes from JARs/directories at runtime
+- `SolverIntrospector` - Auto-detects solver type using reflection
+- `SolverInfo` - Metadata about loaded solvers
+- `ConfigParser` - JSON parsing and validation
+- `SolverComparisonApp` - GUI with file picker
+
+**How It Works:**
+1. Load solver class from specified JAR/directory
+2. Introspect to determine type (EJS vs OSP, fixed-step vs adaptive)
+3. Apply appropriate integration method automatically
+4. Run comparison and display comprehensive statistics
+
+### Learnings and Discoveries
+
+#### 1. **Package Structure Matters**
+- **Discovery:** EJS library has solvers in TWO different packages:
+  - `org.opensourcephysics.numerics.rk.*` - Uses ODE constructor, doesn't implement `SolverEngine`
+  - `org.opensourcephysics.numerics.ode_solvers.rk.*` - No-arg constructor, implements `SolverEngine` ✓
+- **Solution:** DynamicClassLoader prioritizes `ode_solvers` package
+- **Learning:** Always check for multiple implementations with same name in large JARs
+
+#### 2. **Constructor Signatures Vary by Package**
+- **Discovery:**
+  - `numerics.rk.Dopri5` requires `new Dopri5(ODE ode)` constructor
+  - `ode_solvers.rk.Dopri5` uses `new Dopri5()` no-arg constructor
+- **Solution:** Use no-arg constructor for `ode_solvers` package
+- **Learning:** Different packages = different APIs, even for "same" solver
+
+#### 3. **Unique Display Names Required**
+- **Problem:** Testing multiple Dopri5 implementations caused name collisions in results map
+- **Solution:** Use JSON `description` field as unique display name
+- **Learning:** When comparing multiple implementations, user-provided labels essential
+
+#### 4. **Introspection Works Well**
+- **Success:** Reflection-based type detection (checking interfaces/superclasses) works reliably
+- **Checks:**
+  - `ODEAdaptiveSolver.class.isAssignableFrom(clazz)` → OSP adaptive
+  - `implementsInterface(clazz, "...SolverEngine")` → EJS solver
+  - `hasAdaptiveMethods(clazz)` → Adaptive vs fixed-step
+- **Learning:** Java reflection enables powerful dynamic behavior
+
+#### 5. **Solver Performance Varies Significantly**
+- **Discovery:** Same algorithm (Dopri5) from different sources shows different behavior:
+  - OSP-Dopri5: 33 steps, errors 10⁻⁸ to 10⁻¹⁰
+  - EJS-Dopri5: 101 steps, errors 10⁻⁷ to 10⁻¹¹
+  - adaptive-solvers Dopri5: 32 steps, errors 10⁻⁷ to 10⁻¹³
+- **Learning:** Implementation details matter! Not all "Dopri5" solvers are equal
+
+#### 6. **Adaptive Solvers Take Variable Steps**
+- **Observation:** Different step counts for same problem with same tolerance
+  - Higher-order methods (Dopri853) take fewer steps than lower-order (Dopri5)
+  - Same tolerance doesn't mean same step count
+- **Learning:** Step count reflects solver efficiency AND accuracy order
+
+#### 7. **Error Statistics Need Context**
+- **Enhancement:** Added both absolute AND relative errors with Max/Avg/Min
+- **Why:**
+  - Absolute error alone misleading when solution magnitude changes
+  - Relative error shows percentage accuracy
+  - Min/Max/Avg reveals error distribution pattern
+- **Learning:** Comprehensive statistics > single metric
+
+#### 8. **JSON Simplicity Beats Java Configuration**
+- **Win:** Users can test new solvers by editing JSON instead of recompiling
+- **Benefit:** Faster iteration, non-programmers can configure tests
+- **Trade-off:** More complex introspection code, but worth it
+- **Learning:** Configuration as data > configuration as code
+
+#### 9. **OSP Framework Patterns**
+- **Learned:**
+  - `OSPControl.createApp(app)` for GUI applications
+  - `OSPRuntime.getChooser()` for file selection
+  - `control.println()` for message box output
+  - `control.getMainFrame().setSize()` for window sizing
+- **Pattern:** OSP provides clean separation between app logic and UI
+
+#### 10. **Class Loading from Directories vs JARs**
+- **Challenge:** Different approaches needed:
+  - JAR files: Use `JarFile` and enumerate entries
+  - Directories: Recursive file traversal
+- **Solution:** Unified interface with separate implementations
+- **Learning:** Abstract the search, specialize the implementation
+
+### Enhanced Features
+
+✅ **Comprehensive Error Statistics**
+```
+Solver-Name:
+  Steps: 32
+  Absolute Error   Max: 1.682663e-07   Avg: 1.042598e-07   Min: 2.584599e-13
+  Relative Error   Max: 8.194145e-04   Avg: 4.320123e-05   Min: 5.293852e-14
+```
+
+✅ **Clear Processing Labels**
+```
+--- Processing: Dopri5 (EJS-Dopri5) ---
+--- Processing: Dopri5 (adaptive-Dopri5) ---
+```
+
+✅ **No Code Changes Needed** - Just edit JSON and reload!
+
+### Example Configurations
+
+See `config-examples/` directory:
+- `ejs-solvers.json` - Test EJS solvers
+- `osp-adaptive.json` - Test OSP solvers
+- `mixed-solvers.json` - Compare across libraries
+- `dopri5-all.json` - Compare 3 Dopri5 implementations
+
+### Future Enhancements
+
+Potential additions:
+- Custom ODE test problems in JSON
+- CSV export of results
+- Graphical plotting of errors
+- Batch processing multiple configs
+- Performance benchmarking metrics
+
+---
+
 ## References
 
 For more information about ODE solvers and numerical methods:

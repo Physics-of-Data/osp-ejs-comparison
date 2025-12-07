@@ -1,0 +1,28 @@
+{
+  "solvers": [
+    {
+      "name": "Dopri5",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Dormand-Prince 5(4) adaptive RK method",
+      "source": "EJS"
+    },
+    {
+      "name": "Dopri853",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Dormand-Prince 8(5,3) adaptive RK method",
+      "source": "EJS"
+    },
+    {
+      "name": "Radau5",
+      "location": "/storage/develop/opensourcephysics/05-ode/adaptive-solvers/build",
+      "description": "Radau IIA 5th order implicit method from OSP",
+      "source": "adaptive-solvers"
+    }
+  ],
+  "testConfiguration": {
+    "tStart": 0.0,
+    "tEnd": 10.0,
+    "stepSize": 0.1,
+    "tolerance": 1.0e-6
+  }
+}

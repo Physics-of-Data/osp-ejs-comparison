@@ -1,0 +1,22 @@
+{
+  "solvers": [
+    {
+      "name": "Radau5",
+      "location": "/storage/develop/opensourcephysics/05-ode/adaptive-solvers/build",
+      "description": "Radau IIA 5th order implicit method",
+      "source": "adaptive-solvers"
+    },
+    {
+      "name": "Dopri853",
+      "location": "/storage/develop/opensourcephysics/05-ode/adaptive-solvers/build",
+      "description": "Dopri853",
+      "source": "adaptive-solvers"
+    }
+  ],
+  "testConfiguration": {
+    "tStart": 0.0,
+    "tEnd": 10.0,
+    "stepSize": 0.1,
+    "tolerance": 1.0e-6
+  }
+}

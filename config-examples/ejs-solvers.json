@@ -1,0 +1,34 @@
+{
+  "solvers": [
+    {
+      "name": "Euler",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Basic Euler method - 1st order",
+      "source": "EJS"
+    },
+    {
+      "name": "RK4",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Classical Runge-Kutta 4th order",
+      "source": "EJS"
+    },
+    {
+      "name": "Dopri5",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Dormand-Prince 5(4) adaptive RK method",
+      "source": "EJS"
+    },
+    {
+      "name": "Dopri853",
+      "location": "/storage/develop/opensourcephysics/01-ejs/EJS/bin/ejs_lib.jar",
+      "description": "Dormand-Prince 8(5,3) adaptive RK method",
+      "source": "EJS"
+    }
+  ],
+  "testConfiguration": {
+    "tStart": 0.0,
+    "tEnd": 10.0,
+    "stepSize": 0.1,
+    "tolerance": 1.0e-6
+  }
+}

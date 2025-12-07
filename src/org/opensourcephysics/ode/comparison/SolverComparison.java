@@ -8,9 +8,9 @@
 package org.opensourcephysics.ode.comparison;
 
 import org.opensourcephysics.numerics.ode_solvers.InterpolatorEventSolver;
-import org.opensourcephysics.numerics.ode_solvers.rk.*;
-import org.opensourcephysics.ode.Radau5;
 import org.opensourcephysics.numerics.ODEAdaptiveSolver;
+import org.opensourcephysics.numerics.ODESolver;
+import org.opensourcephysics.ode.comparison.SolverInfo.SolverType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,80 +18,141 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Compares OSP and EJS solvers on the same ODE problem.
- * Runs multiple solvers and collects error data for comparison.
+ * Compares ODE solvers loaded dynamically from JSON configuration.
+ * Can test solvers from any source (OSP, EJS, custom) without code changes.
  */
 public class SolverComparison {
 
-  private final double tStart;
-  private final double tEnd;
-  private final double stepSize;
-  private final double tolerance;
+  private final TestConfig config;
 
   /**
-   * Constructor
-   * @param tStart Start time
-   * @param tEnd End time
-   * @param stepSize Step size for fixed-step solvers
-   * @param tolerance Tolerance for adaptive solvers
+   * Constructor with JSON-based configuration
+   * @param config Test configuration loaded from JSON
    */
-  public SolverComparison(double tStart, double tEnd, double stepSize, double tolerance) {
-    this.tStart = tStart;
-    this.tEnd = tEnd;
-    this.stepSize = stepSize;
-    this.tolerance = tolerance;
+  public SolverComparison(TestConfig config) {
+    this.config = config;
   }
 
   /**
-   * Run comparison for all solvers
+   * Legacy constructor for backward compatibility
+   */
+  public SolverComparison(double tStart, double tEnd, double stepSize, double tolerance) {
+    this.config = new TestConfig();
+    config.setTStart(tStart);
+    config.setTEnd(tEnd);
+    config.setStepSize(stepSize);
+    config.setTolerance(tolerance);
+  }
+
+  /**
+   * Run comparison for all configured solvers
    * @return Map of solver name to results list
    */
   public Map<String, List<ComparisonResult>> runComparison() {
     Map<String, List<ComparisonResult>> allResults = new LinkedHashMap<>();
 
     System.out.println("=== Running Solver Comparison ===");
-    System.out.println("Time range: [" + tStart + ", " + tEnd + "]");
-    System.out.println("Step size: " + stepSize);
-    System.out.println("Tolerance: " + tolerance);
+    System.out.println("Time range: [" + config.getTStart() + ", " + config.getTEnd() + "]");
+    System.out.println("Step size: " + config.getStepSize());
+    System.out.println("Tolerance: " + config.getTolerance());
+    System.out.println("Solvers to test: " + config.getSolvers().size());
     System.out.println();
 
-    // EJS Fixed-Step Solvers
-    allResults.put("EJS-Euler", runEjsSolver(new Euler(), "EJS-Euler"));
-    allResults.put("EJS-EulerRichardson", runEjsSolver(new EulerRichardson(), "EJS-EulerRichardson"));
-    allResults.put("EJS-RK4", runEjsSolver(new RK4(), "EJS-RK4"));
+    // Run each configured solver
+    for (SolverConfig solverConfig : config.getSolvers()) {
+      try {
+        // Create processing label with name and description for clarity
+        String processingLabel = solverConfig.getName();
+        if (solverConfig.getDescription() != null && !solverConfig.getDescription().isEmpty()) {
+          processingLabel += " (" + solverConfig.getDescription() + ")";
+        }
+        System.out.println("--- Processing: " + processingLabel + " ---");
 
-    // EJS Adaptive Solvers
-    allResults.put("EJS-Dopri5", runEjsAdaptiveSolver(new Dopri5(), "EJS-Dopri5"));
-    allResults.put("EJS-Dopri853", runEjsAdaptiveSolver(new Dopri853(), "EJS-Dopri853"));
-    allResults.put("EJS-Radau5", runEjsAdaptiveSolver(new org.opensourcephysics.numerics.ode_solvers.rk.Radau5(), "EJS-Radau5"));
+        // Load the solver class dynamically
+        Class<?> solverClass = DynamicClassLoader.loadClass(
+                solverConfig.getLocation(),
+                solverConfig.getName()
+        );
 
-    // OSP Solvers
-    allResults.put("OSP-Radau5", runOspSolver("OSP-Radau5"));
+        // Introspect to determine solver type
+        SolverInfo info = SolverIntrospector.inspect(solverClass, solverConfig.getName());
+        System.out.println("  " + SolverIntrospector.getIntegrationDescription(info));
 
-    System.out.println("\n=== Comparison Complete ===");
+        // Create unique display name using description if available, otherwise use source
+        String displayName = info.getDisplayName();
+        if (solverConfig.getDescription() != null && !solverConfig.getDescription().isEmpty()) {
+          displayName = solverConfig.getDescription();
+        } else if (solverConfig.getSource() != null && !solverConfig.getSource().isEmpty()) {
+          displayName = solverConfig.getSource() + "-" + info.getDisplayName();
+        }
+
+        // Run the solver based on its type
+        List<ComparisonResult> results = runDynamicSolver(info);
+        allResults.put(displayName, results);
+
+      } catch (Exception e) {
+        System.err.println("  Failed to run solver: " + solverConfig.getName());
+        System.err.println("  Error: " + e.getMessage());
+        e.printStackTrace();
+      }
+
+      System.out.println();
+    }
+
+    System.out.println("=== Comparison Complete ===");
     return allResults;
   }
 
   /**
-   * Run an EJS fixed-step solver
+   * Run a dynamically loaded solver based on its detected type
    */
-  private List<ComparisonResult> runEjsSolver(Object solver, String name) {
+  private List<ComparisonResult> runDynamicSolver(SolverInfo info) throws Exception {
+    switch (info.getType()) {
+      case EJS_FIXED_STEP:
+      case EJS_ADAPTIVE:
+        // EJS solvers - pass the class to runEjsSolver for instantiation
+        boolean isAdaptive = (info.getType() == SolverType.EJS_ADAPTIVE);
+        return runEjsSolverDynamic(info.getSolverClass(), info.getDisplayName(), isAdaptive);
+      case OSP_ADAPTIVE:
+        return runOspAdaptiveSolver(info.getSolverClass(), info.getDisplayName());
+      case OSP_FIXED_STEP:
+        return runOspFixedStepSolver(info.getSolverClass(), info.getDisplayName());
+      default:
+        throw new IllegalArgumentException("Unknown solver type: " + info.getType());
+    }
+  }
+
+  /**
+   * Run an EJS solver from a dynamically loaded class
+   */
+  private List<ComparisonResult> runEjsSolverDynamic(Class<?> solverClass, String name, boolean isAdaptive) {
     System.out.println("Running " + name + "...");
     List<ComparisonResult> results = new ArrayList<>();
 
     try {
       ODETestAdapterEjs odeAdapter = new ODETestAdapterEjs();
+
+      // Instantiate the solver (ode_solvers package solvers use no-arg constructor)
+      Object solver = solverClass.newInstance();
+
       InterpolatorEventSolver wrapper = new InterpolatorEventSolver(
               (org.opensourcephysics.numerics.ode_solvers.SolverEngine) solver, odeAdapter);
 
-      wrapper.initialize(stepSize);
-      wrapper.setStepSize(stepSize);
-      wrapper.setInternalStepSize(stepSize);
+      wrapper.initialize(config.getStepSize());
+      wrapper.setStepSize(config.getStepSize());
+      wrapper.setInternalStepSize(config.getStepSize());
+
+      if (isAdaptive) {
+        wrapper.setTolerances(config.getTolerance(), config.getTolerance());
+      }
 
       double[] state = odeAdapter.getState();
       double time = state[1];
 
-      while (time < tEnd) {
+      System.out.println("  Initial state: y=" + state[0] + ", t=" + time);
+      System.out.println("  Target end time: " + config.getTEnd());
+
+      while (time < config.getTEnd()) {
         wrapper.step();
         state = odeAdapter.getState();
         time = state[1];
@@ -99,6 +160,12 @@ public class SolverComparison {
         double exact = odeAdapter.getExactSolution(time);
 
         results.add(new ComparisonResult(time, y, exact, name));
+
+        // Safety check to prevent infinite loops
+        if (results.size() > 100000) {
+          System.err.println("  Warning: Too many steps, stopping");
+          break;
+        }
       }
 
       System.out.println("  Completed: " + results.size() + " steps");
@@ -111,61 +178,76 @@ public class SolverComparison {
   }
 
   /**
-   * Run an EJS adaptive solver
+   * Run an OSP adaptive solver (dynamically loaded)
    */
-  private List<ComparisonResult> runEjsAdaptiveSolver(Object solver, String name) {
-    System.out.println("Running " + name + "...");
-    List<ComparisonResult> results = new ArrayList<>();
-
-    try {
-      ODETestAdapterEjs odeAdapter = new ODETestAdapterEjs();
-      InterpolatorEventSolver wrapper = new InterpolatorEventSolver(
-              (org.opensourcephysics.numerics.ode_solvers.SolverEngine) solver, odeAdapter);
-
-      wrapper.initialize(stepSize);
-      wrapper.setStepSize(stepSize);
-      wrapper.setInternalStepSize(stepSize);
-      wrapper.setTolerances(tolerance, tolerance);
-
-      double[] state = odeAdapter.getState();
-      double time = state[1];
-
-      while (time < tEnd) {
-        wrapper.step();
-        state = odeAdapter.getState();
-        time = state[1];
-        double y = state[0];
-        double exact = odeAdapter.getExactSolution(time);
-
-        results.add(new ComparisonResult(time, y, exact, name));
-      }
-
-      System.out.println("  Completed: " + results.size() + " steps");
-    } catch (Exception e) {
-      System.err.println("  Error: " + e.getMessage());
-      e.printStackTrace();
-    }
-
-    return results;
-  }
-
-  /**
-   * Run an OSP solver
-   */
-  private List<ComparisonResult> runOspSolver(String name) {
+  private List<ComparisonResult> runOspAdaptiveSolver(Class<?> solverClass, String name) {
     System.out.println("Running " + name + "...");
     List<ComparisonResult> results = new ArrayList<>();
 
     try {
       ODETest ode = new ODETest();
-      ODEAdaptiveSolver solver = new Radau5(ode);
-      solver.setStepSize(stepSize);
-      solver.setTolerance(tolerance);
+
+      // Instantiate solver using reflection
+      ODEAdaptiveSolver solver = (ODEAdaptiveSolver) solverClass
+              .getConstructor(org.opensourcephysics.numerics.ODE.class)
+              .newInstance(ode);
+
+      solver.setStepSize(config.getStepSize());
+      solver.setTolerance(config.getTolerance());
 
       double[] state = ode.getState();
       double time = state[1];
 
-      while (time < tEnd) {
+      System.out.println("  Initial state: y=" + state[0] + ", t=" + time);
+      System.out.println("  Target end time: " + config.getTEnd());
+
+      while (time < config.getTEnd()) {
+        solver.step();
+        state = ode.getState();
+        time = state[1];
+        double y = state[0];
+        double exact = ode.getExactSolution(time);
+
+        results.add(new ComparisonResult(time, y, exact, name));
+
+        // Safety check
+        if (results.size() > 100000) {
+          System.err.println("  Warning: Too many steps, stopping");
+          break;
+        }
+      }
+
+      System.out.println("  Completed: " + results.size() + " steps");
+      System.out.println("  Final state: y=" + state[0] + ", t=" + time);
+    } catch (Exception e) {
+      System.err.println("  Error: " + e.getMessage());
+      e.printStackTrace();
+    }
+
+    return results;
+  }
+
+  /**
+   * Run an OSP fixed-step solver (dynamically loaded)
+   */
+  private List<ComparisonResult> runOspFixedStepSolver(Class<?> solverClass, String name) {
+    System.out.println("Running " + name + "...");
+    List<ComparisonResult> results = new ArrayList<>();
+
+    try {
+      ODETest ode = new ODETest();
+
+      // Instantiate solver using reflection
+      ODESolver solver = (ODESolver) solverClass
+              .getConstructor(org.opensourcephysics.numerics.ODE.class)
+              .newInstance(ode);
+
+      solver.setStepSize(config.getStepSize());
+
+      double[] state = ode.getState();
+      double time = state[1];
+
+      while (time < config.getTEnd()) {
         solver.step();
         state = ode.getState();
         time = state[1];
