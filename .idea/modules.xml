@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/../../core-solvers/core-solvers.iml" filepath="$PROJECT_DIR$/../../core-solvers/core-solvers.iml" />
+      <module fileurl="file://$PROJECT_DIR$/osp-ejs-comparison.iml" filepath="$PROJECT_DIR$/osp-ejs-comparison.iml" />
+    </modules>
+  </component>
+</project>

@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="ejs_lib">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/../../../01-ejs/EJS/bin/ejs_lib.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
