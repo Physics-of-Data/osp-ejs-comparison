@@ -46,7 +46,7 @@ public class SolverComparison {
 
   /**
    * Run comparison for all configured solvers
-   * @return Map of solver name to results list
+   * @return Map of solver name to results list (empty list indicates failure)
    */
   public Map<String, List<ComparisonResult>> runComparison() {
     Map<String, List<ComparisonResult>> allResults = new LinkedHashMap<>();
@@ -60,6 +60,10 @@ public class SolverComparison {
 
     // Run each configured solver
     for (SolverConfig solverConfig : config.getSolvers()) {
+      String displayName = solverConfig.getDescription() != null && !solverConfig.getDescription().isEmpty()
+                           ? solverConfig.getDescription()
+                           : solverConfig.getName();
+
       try {
         // Create processing label with name and description for clarity
         String processingLabel = solverConfig.getName();
@@ -78,12 +82,13 @@ public class SolverComparison {
         SolverInfo info = SolverIntrospector.inspect(solverClass, solverConfig.getName());
         System.out.println("  " + SolverIntrospector.getIntegrationDescription(info));
 
-        // Create unique display name using description if available, otherwise use source
-        String displayName = info.getDisplayName();
+        // Use description if available, otherwise use source prefix
         if (solverConfig.getDescription() != null && !solverConfig.getDescription().isEmpty()) {
           displayName = solverConfig.getDescription();
         } else if (solverConfig.getSource() != null && !solverConfig.getSource().isEmpty()) {
           displayName = solverConfig.getSource() + "-" + info.getDisplayName();
+        } else {
+          displayName = info.getDisplayName();
         }
 
         // Run the solver based on its type
@@ -94,6 +99,9 @@ public class SolverComparison {
         System.err.println("  Failed to run solver: " + solverConfig.getName());
         System.err.println("  Error: " + e.getMessage());
         e.printStackTrace();
+
+        // Add empty list to indicate failure but track which solver was attempted
+        allResults.put(displayName + " [FAILED]", new ArrayList<>());
       }
 
       System.out.println();

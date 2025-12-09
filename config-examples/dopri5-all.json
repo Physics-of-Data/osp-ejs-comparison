@@ -14,14 +14,14 @@
     },
     {
       "name": "Dopri5",
-      "location": "/storage/develop/opensourcephysics/05-ode/adaptive-solvers/build",
+      "location": "classpath",
       "description": "adaptive-Dopri5",
       "source": "adaptive-solvers"
     }
   ],
   "testConfiguration": {
     "tStart": 0.0,
-    "tEnd": 10.0,
+    "tEnd": 20.0,
     "stepSize": 0.1,
     "tolerance": 1.0e-6
   }

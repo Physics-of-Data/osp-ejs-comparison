@@ -26,12 +26,17 @@ public class DynamicClassLoader {
   /**
    * Load a class from a JAR file or directory
    *
-   * @param location Path to JAR file or compiled classes directory
+   * @param location Path to JAR file or compiled classes directory, or "classpath" to search current classpath
    * @param className Simple class name to search for (e.g., "Dopri5")
    * @return The loaded Class object
    * @throws Exception if class cannot be found or loaded
    */
   public static Class<?> loadClass(String location, String className) throws Exception {
+    // Handle special "classpath" location
+    if ("classpath".equalsIgnoreCase(location)) {
+      return loadFromClasspath(className);
+    }
+
     File file = new File(location);
 
     if (!file.exists()) {
@@ -53,6 +58,36 @@ public class DynamicClassLoader {
 
     // Load and return the class
     return classLoader.loadClass(fullClassName);
+  }
+
+  /**
+   * Load a class from the current classpath by simple name
+   *
+   * @param simpleName Simple class name to search for (e.g., "Radau5", "Dopri853")
+   * @return The loaded Class object
+   * @throws ClassNotFoundException if class cannot be found
+   */
+  private static Class<?> loadFromClasspath(String simpleName) throws ClassNotFoundException {
+    // Try common package prefixes for adaptive-solvers
+    String[] packagePrefixes = {
+      "org.opensourcephysics.ode.",
+      "org.opensourcephysics.ode.IRK.",
+      "org.opensourcephysics.numerics."
+    };
+
+    for (String prefix : packagePrefixes) {
+      try {
+        String fullClassName = prefix + simpleName;
+        Class<?> clazz = Class.forName(fullClassName);
+        System.out.println("Loading class: " + fullClassName + " from classpath");
+        return clazz;
+      } catch (ClassNotFoundException e) {
+        // Try next prefix
+      }
+    }
+
+    // If not found with any prefix, throw exception
+    throw new ClassNotFoundException("Could not find class matching: " + simpleName + " in classpath");
   }
 
   /**

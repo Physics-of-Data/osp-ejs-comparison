@@ -225,9 +225,9 @@ public class SolverComparisonApp implements Calculation {
   private void displayResults() {
     if (lastResults == null || lastResults.isEmpty()) {
       JOptionPane.showMessageDialog(null,
-              "No results to display.",
+              "No results to display.\n\nNo solvers were tested or configuration not loaded.",
               "No Results",
-              JOptionPane.INFORMATION_MESSAGE);
+              JOptionPane.WARNING_MESSAGE);
       return;
     }
 
@@ -243,23 +243,41 @@ public class SolverComparisonApp implements Calculation {
               control.getDouble("Tolerance")));
     }
 
-    // Display solvers tested
+    // Count successful vs failed solvers
+    int successCount = 0;
+    int failedCount = 0;
+    for (Map.Entry<String, List<ComparisonResult>> entry : lastResults.entrySet()) {
+      if (entry.getKey().contains("[FAILED]") || entry.getValue().isEmpty()) {
+        failedCount++;
+      } else {
+        successCount++;
+      }
+    }
+
+    // Display summary
     summary.append(String.format("Solvers tested: %d\n", lastResults.size()));
-    for (String solverName : lastResults.keySet()) {
-      summary.append("  - ").append(solverName).append("\n");
+    summary.append(String.format("  ✓ Successful: %d\n", successCount));
+    if (failedCount > 0) {
+      summary.append(String.format("  ✗ Failed: %d\n", failedCount));
     }
     summary.append("\n");
+
+    // Separate successful and failed solvers
+    StringBuilder successResults = new StringBuilder();
+    StringBuilder failedResults = new StringBuilder();
 
     for (Map.Entry<String, List<ComparisonResult>> entry : lastResults.entrySet()) {
       String solverName = entry.getKey();
       List<ComparisonResult> results = entry.getValue();
 
-      if (results.isEmpty()) {
-        summary.append(solverName).append(": No data\n");
+      if (solverName.contains("[FAILED]") || results.isEmpty()) {
+        // Failed solver
+        String cleanName = solverName.replace(" [FAILED]", "");
+        failedResults.append("  ✗ ").append(cleanName).append(" - Failed to load or execute\n");
         continue;
       }
 
-      // Calculate statistics for absolute and relative errors
+      // Successful solver - calculate statistics
       double maxAbsError = 0;
       double minAbsError = Double.MAX_VALUE;
       double sumAbsError = 0;
@@ -291,25 +309,42 @@ public class SolverComparisonApp implements Calculation {
       double avgAbsError = sumAbsError / count;
       double avgRelError = relErrorCount > 0 ? sumRelError / relErrorCount : Double.NaN;
 
-      summary.append(String.format("%s:\n", solverName));
-      summary.append(String.format("  Steps: %d\n", count));
-      summary.append(String.format("  Absolute Error   Max: %.6e   Avg: %.6e   Min: %.6e\n",
+      successResults.append(String.format("%s:\n", solverName));
+      successResults.append(String.format("  Steps: %d\n", count));
+      successResults.append(String.format("  Absolute Error   Max: %.6e   Avg: %.6e   Min: %.6e\n",
                                     maxAbsError, avgAbsError, minAbsError));
 
       if (relErrorCount > 0) {
-        summary.append(String.format("  Relative Error   Max: %.6e   Avg: %.6e   Min: %.6e\n\n",
+        successResults.append(String.format("  Relative Error   Max: %.6e   Avg: %.6e   Min: %.6e\n\n",
                                       maxRelError, avgRelError, minRelError));
       } else {
-        summary.append("  Relative Error   (not available)\n\n");
+        successResults.append("  Relative Error   (not available)\n\n");
       }
+    }
+
+    // Append successful results
+    if (successCount > 0) {
+      summary.append("SUCCESSFUL SOLVERS:\n");
+      summary.append(successResults);
+    }
+
+    // Append failed results
+    if (failedCount > 0) {
+      summary.append("\nFAILED SOLVERS:\n");
+      summary.append(failedResults);
+      summary.append("\nCheck console output for error details.\n");
     }
 
     System.out.println("\n" + summary.toString());
 
+    // Choose message type based on results
+    int messageType = (failedCount > 0) ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE;
+    String title = (failedCount > 0) ? "Comparison Complete (with errors)" : "Comparison Complete";
+
     JOptionPane.showMessageDialog(null,
             summary.toString(),
-            "Comparison Complete",
-            JOptionPane.INFORMATION_MESSAGE);
+            title,
+            messageType);
   }
 
   /**

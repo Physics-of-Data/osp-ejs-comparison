@@ -14,7 +14,7 @@
     },
     {
       "name": "Radau5",
-      "location": "/storage/develop/opensourcephysics/05-ode/adaptive-solvers/build",
+      "location": "classpath",
       "description": "Radau IIA 5th order implicit method from OSP",
       "source": "adaptive-solvers"
     }
