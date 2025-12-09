@@ -63,12 +63,10 @@ public class SolverComparisonApp implements Calculation {
 
         // Update the control panel to show the config name and solver count
         if (control != null) {
-          // Update read-only fields
-          control.setLockValues(true);
+          // Update read-only fields (these are programmatically controlled)
           control.setValue("Config Name", configFileName);
           control.setValue("Solver Count", String.valueOf(currentConfig.getSolvers().size()));
           control.setValue("Run Status", "false");
-          control.setLockValues(false);
 
           // Update editable parameters from the loaded config
           control.setValue("Start Time", currentConfig.getTStart());
@@ -143,8 +141,32 @@ public class SolverComparisonApp implements Calculation {
       System.out.println("STARTING SOLVER COMPARISON");
       System.out.println("=".repeat(60) + "\n");
 
-      // Run the comparison
-      SolverComparison comparison = new SolverComparison(currentConfig);
+      // Read current parameter values from the control panel
+      double startTime = control.getDouble("Start Time");
+      double endTime = control.getDouble("End Time");
+      double stepSize = control.getDouble("Step Size");
+      double tolerance = control.getDouble("Tolerance");
+      int spd = control.getInt("SPD");
+
+      // Create a modified config with the current parameter values
+      TestConfig modifiedConfig = new TestConfig();
+      modifiedConfig.setSolvers(currentConfig.getSolvers());  // Keep the solvers from JSON
+      modifiedConfig.setTStart(startTime);
+      modifiedConfig.setTEnd(endTime);
+      modifiedConfig.setStepSize(stepSize);
+      modifiedConfig.setTolerance(tolerance);
+
+      // Display the parameters being used
+      System.out.println("Using parameters:");
+      System.out.println("  Start Time: " + startTime);
+      System.out.println("  End Time: " + endTime);
+      System.out.println("  Step Size: " + stepSize);
+      System.out.println("  Tolerance: " + tolerance);
+      System.out.println("  SPD: " + spd);
+      System.out.println();
+
+      // Run the comparison with modified parameters
+      SolverComparison comparison = new SolverComparison(modifiedConfig);
       lastResults = comparison.runComparison();
 
       // Check if results are valid
@@ -211,6 +233,22 @@ public class SolverComparisonApp implements Calculation {
 
     StringBuilder summary = new StringBuilder();
     summary.append("=== COMPARISON RESULTS ===\n\n");
+
+    // Display the configuration parameters used
+    if (control != null) {
+      summary.append(String.format("Configuration: t=[%.2f, %.2f], step=%.6f, tol=%.2e\n\n",
+              control.getDouble("Start Time"),
+              control.getDouble("End Time"),
+              control.getDouble("Step Size"),
+              control.getDouble("Tolerance")));
+    }
+
+    // Display solvers tested
+    summary.append(String.format("Solvers tested: %d\n", lastResults.size()));
+    for (String solverName : lastResults.keySet()) {
+      summary.append("  - ").append(solverName).append("\n");
+    }
+    summary.append("\n");
 
     for (Map.Entry<String, List<ComparisonResult>> entry : lastResults.entrySet()) {
       String solverName = entry.getKey();
@@ -331,9 +369,17 @@ public class SolverComparisonApp implements Calculation {
     runStatus = "false";
     lastResults = null;
     if (control != null) {
+      // Reset read-only fields (programmatically controlled)
       control.setValue("Config Name", "");
       control.setValue("Solver Count", "0");
       control.setValue("Run Status", "false");
+
+      // Reset editable parameters to defaults
+      control.setValue("Start Time", 0.0);
+      control.setValue("End Time", 10.0);
+      control.setValue("Step Size", 0.1);
+      control.setValue("Tolerance", 1.0e-6);
+      control.setValue("SPD", 10);
     }
   }
 
@@ -357,19 +403,17 @@ public class SolverComparisonApp implements Calculation {
     OSPControl control = OSPControl.createApp(app);
     app.setControl(control);  // Give the app access to the control panel
 
-    // Initialize READ-ONLY fields (will be populated when config is loaded)
+    // Initialize read-only fields (programmatically controlled - will be updated when config is loaded)
     control.setValue("Config Name", "");
     control.setValue("Solver Count", "0");
     control.setValue("Run Status", "false");
 
-    // Lock the read-only fields so they can't be edited
-    control.setLockValues(true);
-    control.setValue("Config Name", "");
-    control.setValue("Solver Count", "0");
-    control.setValue("Run Status", "false");
-    control.setLockValues(false);
+    // Make the read-only fields appear greyed out (non-editable)
+    control.setEditable("Config Name", false);
+    control.setEditable("Solver Count", false);
+    control.setEditable("Run Status", false);
 
-    // Initialize EDITABLE input parameters
+    // Initialize editable input parameters (user can modify these)
     control.setValue("Start Time", 0.0);
     control.setValue("End Time", 10.0);
     control.setValue("Step Size", 0.1);
@@ -377,7 +421,8 @@ public class SolverComparisonApp implements Calculation {
     control.setValue("SPD", 10);
 
     // 1. Set divider location FIRST - gives more space to Input Parameters panel
-    control.setDividerLocation(200);
+    // Increased from 200 to 350 to accommodate 8 total fields (3 read-only + 5 editable)
+    control.setDividerLocation(250);
 
     // 2. Add buttons MIDDLE
     control.addButton("chooseConfig", "Choose Config");
@@ -385,7 +430,8 @@ public class SolverComparisonApp implements Calculation {
     control.addButton("showInfo", "Show Info");
 
     // 3. Set size LAST
-    control.getMainFrame().setSize(400, 500);
+    // Increased height from 500 to 600 to accommodate all input fields
+    control.getMainFrame().setSize(400, 600);
 
     // Display instructions in the control panel
     String message =

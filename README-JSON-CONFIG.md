@@ -36,9 +36,26 @@ Click **"Choose Config"** and select a JSON file from `config-examples/`:
 - `osp-adaptive.json` - Test OSP Radau5
 - `mixed-solvers.json` - Compare solvers from both sources
 
-### 3. Run the Comparison
+The Input Parameters panel will show:
+- **Config Name** (read-only) - Loaded configuration filename
+- **Solver Count** (read-only) - Number of solvers from JSON
+- **Run Status** (read-only) - Current execution status
+- **Start Time** (editable) - Simulation start time
+- **End Time** (editable) - Simulation end time
+- **Step Size** (editable) - Integration step size
+- **Tolerance** (editable) - Error tolerance
+- **SPD** (editable) - Steps per display
 
-Click **"Run Comparison"** to execute the tests and view results.
+### 3. Modify Parameters (Optional)
+
+You can modify any of the editable parameters before running. The comparison will use your modified values instead of the JSON defaults.
+
+### 4. Run the Comparison
+
+Click **"Run Comparison"** to execute the tests and view results. The results dialog shows:
+- Configuration used (start/end time, step size, tolerance)
+- List of solvers tested
+- Detailed error statistics for each solver
 
 ## JSON Configuration Format
 
