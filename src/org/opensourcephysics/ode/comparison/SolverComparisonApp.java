@@ -7,6 +7,8 @@
 
 package org.opensourcephysics.ode.comparison;
 
+import org.opensourcephysics.controls.Calculation;
+import org.opensourcephysics.controls.Control;
 import org.opensourcephysics.controls.OSPControl;
 import org.opensourcephysics.display.OSPRuntime;
 
@@ -19,17 +21,20 @@ import java.util.Map;
  * GUI application for running solver comparisons from JSON configuration files.
  * Allows users to select a JSON config file and view comparison results.
  */
-public class SolverComparisonApp {
+public class SolverComparisonApp implements Calculation {
 
   private TestConfig currentConfig;
+  private String configFileName;
+  private String runStatus;
   private Map<String, List<ComparisonResult>> lastResults;
   private OSPControl control;
 
   /**
-   * Set the control panel reference
+   * Set the control panel reference (required by Calculation interface)
    */
-  public void setControl(OSPControl control) {
-    this.control = control;
+  @Override
+  public void setControl(Control control) {
+    this.control = (OSPControl) control;
   }
 
   /**
@@ -52,6 +57,27 @@ public class SolverComparisonApp {
         // Load and parse configuration
         currentConfig = ConfigParser.parse(fileName);
         ConfigParser.validate(currentConfig);
+
+        // Extract and store just the filename (without path)
+        configFileName = new java.io.File(fileName).getName();
+
+        // Update the control panel to show the config name and solver count
+        if (control != null) {
+          // Update read-only fields
+          control.setLockValues(true);
+          control.setValue("Config Name", configFileName);
+          control.setValue("Solver Count", String.valueOf(currentConfig.getSolvers().size()));
+          control.setValue("Run Status", "false");
+          control.setLockValues(false);
+
+          // Update editable parameters from the loaded config
+          control.setValue("Start Time", currentConfig.getTStart());
+          control.setValue("End Time", currentConfig.getTEnd());
+          control.setValue("Step Size", currentConfig.getStepSize());
+          control.setValue("Tolerance", currentConfig.getTolerance());
+          // SPD keeps its current value (not stored in JSON)
+        }
+        runStatus = "false";
 
         // Build configuration message
         StringBuilder msg = new StringBuilder();
@@ -121,12 +147,48 @@ public class SolverComparisonApp {
       SolverComparison comparison = new SolverComparison(currentConfig);
       lastResults = comparison.runComparison();
 
+      // Check if results are valid
+      if (lastResults == null || lastResults.isEmpty()) {
+        runStatus = "error";
+        if (control != null) {
+          control.setValue("Run Status", "error");
+        }
+      } else {
+        // Check if all results are empty (all solvers failed)
+        boolean allEmpty = true;
+        for (List<ComparisonResult> results : lastResults.values()) {
+          if (results != null && !results.isEmpty()) {
+            allEmpty = false;
+            break;
+          }
+        }
+
+        if (allEmpty) {
+          runStatus = "error";
+          if (control != null) {
+            control.setValue("Run Status", "error");
+          }
+        } else {
+          // At least some solvers produced results
+          runStatus = "true";
+          if (control != null) {
+            control.setValue("Run Status", "true");
+          }
+        }
+      }
+
       // Display summary
       displayResults();
 
     } catch (Exception e) {
       System.err.println("Error during comparison: " + e.getMessage());
       e.printStackTrace();
+
+      // Update status to error
+      runStatus = "error";
+      if (control != null) {
+        control.setValue("Run Status", "error");
+      }
 
       JOptionPane.showMessageDialog(null,
               "Error running comparison:\n" + e.getMessage(),
@@ -251,6 +313,31 @@ public class SolverComparisonApp {
   }
 
   /**
+   * Calculate method required by Calculation interface.
+   * Not used directly - actions are handled by custom button methods.
+   */
+  @Override
+  public void calculate() {
+    // Not used - we use custom button methods instead
+  }
+
+  /**
+   * Reset calculation method required by Calculation interface.
+   */
+  @Override
+  public void resetCalculation() {
+    currentConfig = null;
+    configFileName = null;
+    runStatus = "false";
+    lastResults = null;
+    if (control != null) {
+      control.setValue("Config Name", "");
+      control.setValue("Solver Count", "0");
+      control.setValue("Run Status", "false");
+    }
+  }
+
+  /**
    * Main entry point
    */
   public static void main(String[] args) {
@@ -269,11 +356,35 @@ public class SolverComparisonApp {
     // Create OSP control panel with buttons
     OSPControl control = OSPControl.createApp(app);
     app.setControl(control);  // Give the app access to the control panel
+
+    // Initialize READ-ONLY fields (will be populated when config is loaded)
+    control.setValue("Config Name", "");
+    control.setValue("Solver Count", "0");
+    control.setValue("Run Status", "false");
+
+    // Lock the read-only fields so they can't be edited
+    control.setLockValues(true);
+    control.setValue("Config Name", "");
+    control.setValue("Solver Count", "0");
+    control.setValue("Run Status", "false");
+    control.setLockValues(false);
+
+    // Initialize EDITABLE input parameters
+    control.setValue("Start Time", 0.0);
+    control.setValue("End Time", 10.0);
+    control.setValue("Step Size", 0.1);
+    control.setValue("Tolerance", 1.0e-6);
+    control.setValue("SPD", 10);
+
+    // 1. Set divider location FIRST - gives more space to Input Parameters panel
+    control.setDividerLocation(200);
+
+    // 2. Add buttons MIDDLE
     control.addButton("chooseConfig", "Choose Config");
     control.addButton("runComparison", "Run Comparison");
     control.addButton("showInfo", "Show Info");
 
-    // Set larger control panel size to show instructions
+    // 3. Set size LAST
     control.getMainFrame().setSize(400, 500);
 
     // Display instructions in the control panel
